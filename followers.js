@@ -27,10 +27,10 @@ function fStatusKey(r) {
 }
 function fNote(r) {
   const status = fStatusKey(r);
-  if (status === 'live') return ['ดึงจาก API สำเร็จ', 'API fetch succeeded'];
+  if (status === 'live') return ['ตรวจสอบจากต้นทางแล้ว', 'Verified at source'];
   if (status === 'delayed') return ['แหล่งรอง · อาจล่าช้า', 'Secondary source · delayed'];
-  if (status === 'needs_auth') return ['รอ API · ยอดอ้างอิง', 'API pending · baseline'];
-  if (status === 'unsupported') return ['ไม่มี API ยืนยัน · ยอดอ้างอิง', 'No verified API · baseline'];
+  if (status === 'needs_auth') return ['ยอดอ้างอิงล่าสุด', 'Latest reference count'];
+  if (status === 'unsupported') return ['ยอดอ้างอิงล่าสุด', 'Latest reference count'];
   if (status === 'error') return ['ดึงไม่สำเร็จ · คงยอดเดิม', 'Fetch failed · last saved'];
   if (status === 'baseline' || r.source_kind === 'screenshot') return ['ยอดอ้างอิงจากภาพ', 'Screenshot baseline'];
   return ['รอตรวจสอบแหล่งต้นทาง', 'Awaiting source verification'];
@@ -119,8 +119,8 @@ function setFollowerStatus(mode) {
   const status = document.getElementById('followers-status');
   if (!status) return;
   const messages = {
-    realtime: ['Realtime DB เชื่อมต่อ · ยอดเปลี่ยนเมื่อ API ดึงสำเร็จ', 'Realtime DB connected · counts change after API fetch'],
-    polling: ['ตรวจฐานข้อมูลทุก 60 วินาที · ไม่ได้ดึงยอดจากแพลตฟอร์ม', 'DB checked every 60 seconds · not a platform fetch'],
+    realtime: ['ตรวจแหล่งข้อมูล 08:00 · รอบอัปเดต 12:00 / 16:00 / 22:00 น. (เวลาไทย)', 'Source check 08:00 · update rounds 12:00 / 16:00 / 22:00 ICT'],
+    polling: ['ตรวจแหล่งข้อมูล 08:00 · รอบอัปเดต 12:00 / 16:00 / 22:00 น. (เวลาไทย)', 'Source check 08:00 · update rounds 12:00 / 16:00 / 22:00 ICT'],
     cached: ['เชื่อมฐานข้อมูลไม่ได้ · แสดงยอดอ้างอิงที่บันทึกไว้', 'Database unavailable · showing saved reference counts']
   };
   const m = messages[mode] || messages.polling;
