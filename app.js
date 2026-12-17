@@ -28,9 +28,10 @@ function filter(v){
   });
   $$('.month').forEach(e=>e.classList.toggle('hidden',!$$('.event,.event-step').some(a=>a.dataset.month===e.dataset.month&&!a.classList.contains('hidden'))));
   $$('.event-group').forEach(g=>{const visible=new Set($$('.event-step',g).filter(a=>!a.classList.contains('hidden')).map(a=>a.dataset.id));g.classList.toggle('hidden',!visible.size);$$('[data-steps]',g).forEach(n=>{n.classList.toggle('hidden',!JSON.parse(n.dataset.steps).some(id=>visible.has(id)))})});
-  document.getElementById('empty').classList.toggle('hidden',n!==0)
+  const empty=document.getElementById('empty');empty.classList.toggle('hidden',n!==0);if(v==='voting'){empty.dataset.th='ยังไม่มีเวทีโหวตในตารางช่วงนี้';empty.dataset.en='No voting events in the current schedule';empty.textContent=currentLang==='en'?empty.dataset.en:currentLang==='mix'?empty.dataset.th+' / '+empty.dataset.en:empty.dataset.th}else{empty.dataset.th='ไม่มีกิจกรรมในหมวดนี้';empty.dataset.en='No events in this category';empty.textContent=currentLang==='en'?empty.dataset.en:currentLang==='mix'?empty.dataset.th+' / '+empty.dataset.en:empty.dataset.th}
 }
 function chooseScheduleFilter(key){
+  if(key==='voting'&&location.hash!=='#voting')history.replaceState(null,'','#voting');else if(key!=='voting'&&location.hash==='#voting')history.replaceState(null,'','#schedule');
   filter(key);
   const schedule=document.getElementById('schedule');
   if(schedule)schedule.scrollIntoView({block:'start',behavior:'auto'});
@@ -46,10 +47,10 @@ function setupCategoryFilters(){
   }
   for(const link of $$('header nav a, #pnb-sticky-nav nav a')){
     const target=link.dataset.scheduleFilter||({'#schedule':'all','#puinoon':'PUINOON','#bint':'BINT'})[link.getAttribute('href')];
-    if(target){link.dataset.scheduleFilter=target;link.setAttribute('href','#schedule');link.addEventListener('click',event=>{
+    if(target){const hash=target==='voting'?'#voting':'#schedule';link.dataset.scheduleFilter=target;link.setAttribute('href',hash);link.addEventListener('click',event=>{
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
       event.preventDefault();chooseScheduleFilter(target);
-      if(location.hash!=='#schedule')history.replaceState(null,'','#schedule');
+      if(location.hash!==hash)history.replaceState(null,'',hash);
     });}
   }
 }
@@ -200,6 +201,7 @@ function setupStickyNavigation(){
     .group-timetable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}.group-timetable th,.group-timetable td{vertical-align:top;text-align:left;padding:8px 5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.group-timetable th:first-child{width:34%}.step-time{font-weight:600}.step-title{display:block}.step-detail{font-size:11px;line-height:1.45;margin:5px 0;color:var(--muted)}.group-common{font-size:11px;line-height:1.45;margin-top:8px;overflow-wrap:anywhere}.group-common a{display:inline-block;margin:3px 8px 3px 0}.event-step.hidden{display:none!important}
     @media(max-width:600px){.event-group{grid-template-columns:34px minmax(0,1fr)}.event-group .group-visuals{grid-column:2;grid-row:1;max-width:100px}.event-group .group-body{grid-column:1/-1}.group-timetable{font-size:12px}}
     .poster-stack{display:grid;gap:6px;min-width:0;align-self:start}.poster-stack .poster-btn{display:block;width:100%;min-width:0}.poster-stack .poster-btn:not(:first-child) .poster{height:84px}.poster-stack .fine{text-align:center;font-size:10px}
+    #filters button[data-filter="voting"],#pnb-sticky-nav a[data-schedule-filter="voting"]{border-color:var(--plum);font-weight:700}#filters button[data-filter="voting"].active{outline:1px solid var(--plum)}
     #filters button{white-space:normal;min-width:0;line-height:1.25;min-height:36px;padding:7px 5px}
     @media(max-width:720px){#filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#filters button{font-size:11.5px;min-height:38px}}
     @media(max-height:430px){#filters{position:static}}
@@ -207,4 +209,4 @@ function setupStickyNavigation(){
     @media print{#pnb-sticky-nav,#filters{display:none!important}}
   `;document.head.append(style);
 }
-setupCategoryFilters();setupStickyNavigation();language('mix');filter('all');showInitialPreview();sync();setInterval(sync,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setupCategoryFilters();setupStickyNavigation();language('mix');filter(location.hash==='#voting'?'voting':'all');showInitialPreview();if(location.hash==='#voting')document.getElementById('schedule')?.scrollIntoView({block:'start'});sync();setInterval(sync,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
