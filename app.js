@@ -11,28 +11,44 @@ function scheduleVisible(v,past,artist,confirmation,result,voting){if(v==='past'
 function filter(v){
   currentFilter=v;
   $$('.toolbar button').forEach(e=>{const active=e.dataset.filter===v;e.classList.toggle('active',active);e.setAttribute('aria-pressed',String(active))});
+  $('nav a[data-schedule-filter]').forEach(a=>{if(a.dataset.scheduleFilter===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   let n=0;const now=today();
   $$('.event').forEach(e=>{
     const date=e.dataset.date||String(e.dataset.id||'').slice(0,10);
     if(/^\d{4}-\d{2}-\d{2}$/.test(date))e.dataset.past=String(date<now);
     const past=e.dataset.past==='true';
-    const confirmation=e.dataset.confirmation==='true'||isConfirmation(e.dataset.id,e.querySelector('h3')?.textContent,e.querySelector('.mode')?.textContent);
-    const fields=[e.dataset.id,e.querySelector('h3')?.textContent,e.querySelector('.mode')?.textContent];
-    const result=e.dataset.result==='true'||isResult(...fields);
-    const voting=e.dataset.voting==='true'||isVoting(...fields);
+    const mode=e.querySelector('.mode');
+    const fields=[e.dataset.id,e.querySelector('h3')?.textContent,mode?.dataset.th,mode?.dataset.en];
+    const confirmation=e.dataset.confirmation===undefined?isConfirmation(...fields):e.dataset.confirmation==='true';
+    const result=e.dataset.result===undefined?isResult(...fields):e.dataset.result==='true';
+    const voting=e.dataset.voting===undefined?isVoting(...fields):e.dataset.voting==='true';
     const show=scheduleVisible(v,past,e.dataset.artist,confirmation,result,voting);
     e.classList.toggle('hidden',!show);if(show)n++;
   });
   $$('.month').forEach(e=>e.classList.toggle('hidden',!$$('.event').some(a=>a.dataset.month===e.dataset.month&&!a.classList.contains('hidden'))));
   document.getElementById('empty').classList.toggle('hidden',n!==0)
 }
+function chooseScheduleFilter(key){
+  filter(key);
+  const schedule=document.getElementById('schedule');
+  if(schedule)schedule.scrollIntoView({block:'start',behavior:'auto'});
+}
 function setupCategoryFilters(){
-  const toolbar=document.getElementById('filters');if(!toolbar)return;
-  for(const [key,th,en] of [['confirmation','ยืนยันสิทธิ์','Rights confirmation'],['results','ประกาศรางวัล / ผล','Awards & results'],['voting','โหวต / คะแนน','Voting & scores']]){
-    if(toolbar.querySelector('[data-filter="'+key+'"]'))continue;
-    const b=text('button','','');b.type='button';b.dataset.filter=key;
-    b.append(tr('span','',th,en,true));b.onclick=()=>filter(key);
-    const past=toolbar.querySelector('[data-filter="past"]');if(past)toolbar.insertBefore(b,past);else toolbar.append(b);
+  const toolbar=document.getElementById('filters');
+  if(toolbar){
+    for(const [key,th,en] of [["all","ทั้งหมด","All"],["upcoming","งานถัดไป","Upcoming"],["PUINOON","ปุยนุ่น","Puinoon"],["BINT","บิ๊นท์","Bint"],["PNB","งานคู่","PuinoonBint"],["confirmation","ยืนยันสิทธิ์","Rights confirmation"],["results","ประกาศรางวัล / ผล","Awards & results"],["voting","โหวต / คะแนน","Voting & scores"],["past","ที่ผ่านมาแล้ว","Past"]]){
+      let b=toolbar.querySelector('[data-filter="'+key+'"]');
+      if(!b){b=text('button','','');b.type='button';b.dataset.filter=key;b.append(tr('span','',th,en,true));toolbar.append(b)}
+      b.onclick=()=>chooseScheduleFilter(key);
+    }
+  }
+  for(const link of $$('header nav a, #pnb-sticky-nav nav a')){
+    const target=link.dataset.scheduleFilter||({'#schedule':'all','#puinoon':'PUINOON','#bint':'BINT'})[link.getAttribute('href')];
+    if(target){link.dataset.scheduleFilter=target;link.setAttribute('href','#schedule');link.addEventListener('click',event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();chooseScheduleFilter(target);
+      if(location.hash!=='#schedule')history.replaceState(null,'','#schedule');
+    });}
   }
 }
 function zoom(el){const im=el.querySelector('img');if(!im)return;document.getElementById('large').src=im.src;document.getElementById('viewer').showModal()}
@@ -53,8 +69,10 @@ function setupStickyNavigation(){
     #pnb-sticky-nav{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--line);padding:0 12px}
     #pnb-sticky-nav nav{padding:6px 0;height:54px;align-items:center;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap}
     #pnb-sticky-nav nav a{flex:0 0 auto}
-    #filters{position:sticky;top:54px;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);padding:7px 0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
-    #filters button{white-space:nowrap;flex:0 0 auto}
+    #filters{position:sticky;top:54px;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);padding:7px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+    #filters button{white-space:normal;min-width:0;line-height:1.25;min-height:36px;padding:7px 5px}
+    @media(max-width:720px){#filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#filters button{font-size:11.5px;min-height:38px}}
+    @media(max-height:430px){#filters{position:static}}
     section[id],.profile[id]{scroll-margin-top:72px}
     @media print{#pnb-sticky-nav,#filters{display:none!important}}
   `;document.head.append(style);
