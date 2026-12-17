@@ -29,10 +29,10 @@ function fNote(r) {
   const status = fStatusKey(r);
   if (status === 'live') return ['ตรวจสอบจากต้นทางแล้ว', 'Verified at source'];
   if (status === 'delayed') return ['แหล่งรอง · อาจล่าช้า', 'Secondary source · delayed'];
-  if (status === 'needs_auth') return ['ยอดอ้างอิงล่าสุด', 'Latest reference count'];
-  if (status === 'unsupported') return ['ยอดอ้างอิงล่าสุด', 'Latest reference count'];
+  if (status === 'needs_auth') return ['ยอดเดิม · ยังอ่านยอดใหม่ไม่ได้', 'Saved count · new count unavailable'];
+  if (status === 'unsupported') return ['ยอดเดิม · ยังไม่รองรับการดึงอัตโนมัติ', 'Saved count · automatic retrieval unavailable'];
   if (status === 'error') return ['ดึงไม่สำเร็จ · คงยอดเดิม', 'Fetch failed · last saved'];
-  if (status === 'baseline' || r.source_kind === 'screenshot') return ['ยอดอ้างอิงจากภาพ', 'Screenshot baseline'];
+  if (status === 'baseline' || r.source_kind === 'screenshot') return ['ยอดอ้างอิงจากภาพเดิม', 'Saved screenshot reference'];
   return ['รอตรวจสอบแหล่งต้นทาง', 'Awaiting source verification'];
 }
 function fTimestampNote(r) {
@@ -52,7 +52,10 @@ function fTimestampNote(r) {
 function fSummaryNote(r) {
   const status = fNote(r);
   const timestamp = fTimestampNote(r);
-  return [status[0] + ' · ' + timestamp[0], status[1] + ' · ' + timestamp[1]];
+  const attempt=fTimePair(r.last_attempt_at);
+  const saved=fStatusKey(r)!=='live'&&fStatusKey(r)!=='delayed';
+  const suffix=saved&&attempt&&!timestamp[1].startsWith('Last checked')?[' · ตรวจล่าสุด '+attempt.th,' · Last checked '+attempt.en]:['',''];
+  return [status[0] + ' · ' + timestamp[0]+suffix[0], status[1] + ' · ' + timestamp[1]+suffix[1]];
 }
 function fNormalizeUrl(v) {
   try {
@@ -124,8 +127,11 @@ function setFollowerStatus(mode) {
     cached: ['เชื่อมฐานข้อมูลไม่ได้ · แสดงยอดอ้างอิงที่บันทึกไว้', 'Database unavailable · showing saved reference counts']
   };
   const m = messages[mode] || messages.polling;
-  status.dataset.th = m[0];
-  status.dataset.en = m[1];
+  const rows=fMerge(lastFollowers);
+  const confirmed=rows.filter(r=>['live','delayed'].includes(fStatusKey(r))&&r.last_success_at).length;
+  const summary=confirmed===0?[' · ยังไม่มียอดใหม่ที่ยืนยันได้',' · No newly verified counts']:[' · มียอดที่ตรวจสอบแล้ว '+confirmed+'/'+rows.length+' บัญชี',' · Verified counts '+confirmed+'/'+rows.length+' accounts'];
+  status.dataset.th = m[0]+summary[0];
+  status.dataset.en = m[1]+summary[1];
   status.dataset.dual = '1';
   if (typeof language === 'function') language(currentLang || 'mix');
 }
