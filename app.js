@@ -42,13 +42,13 @@ function detailDisclosure(key,nodes){
   const items=nodes.filter(Boolean);if(!items.length)return null;
   const details=text('details','event-disclosure','');details.dataset.detailKey=key;
   const summary=document.createElement('summary');
-  const label=tr('span','detail-label','กดอ่านรายละเอียด','Read details',true);
+  const label=tr('span','detail-label','เปิดตารางและรายละเอียด','View schedule & details',true);
   const arrow=text('span','detail-arrow','⌄');arrow.setAttribute('aria-hidden','true');
   summary.append(label,arrow);details.append(summary);
   const content=text('div','detail-content','');content.append(...items);details.append(content);
   function updateLabel(){
-    label.dataset.th=details.open?'ปิดรายละเอียด':'กดอ่านรายละเอียด';
-    label.dataset.en=details.open?'Hide details':'Read details';
+    label.dataset.th=details.open?'พับรายละเอียด':'เปิดตารางและรายละเอียด';
+    label.dataset.en=details.open?'Hide details':'View schedule & details';
     label.dataset.zh=details.open?'收起详情':'展开详情';paintLanguage(label);
   }
   details.open=openedDetails.has(key);updateLabel();
@@ -104,13 +104,27 @@ function filter(v){
   });
   $$('.month').forEach(e=>e.classList.toggle('hidden',!$$('.event,.event-step').some(a=>a.dataset.month===e.dataset.month&&!a.classList.contains('hidden'))));
   $$('.event-group').forEach(g=>{const visible=new Set($$('.event-step',g).filter(a=>!a.classList.contains('hidden')).map(a=>a.dataset.id));g.classList.toggle('hidden',!visible.size);$$('[data-steps]',g).forEach(n=>{n.classList.toggle('hidden',!JSON.parse(n.dataset.steps).some(id=>visible.has(id)))})});
-  const panel=document.getElementById('vote-channel-panel');if(panel)panel.classList.toggle('hidden',v!=='vote_channels');if(v==='vote_channels'){n=renderVotingChannels();language(currentLang)}const empty=document.getElementById('empty');empty.classList.toggle('hidden',n!==0);if(v==='voting'||v==='vote_channels'){empty.dataset.th='ยังไม่มีเวทีโหวตในตารางช่วงนี้';empty.dataset.en='No voting events in the current schedule';paintLanguage(empty)}else{empty.dataset.th='ไม่มีกิจกรรมในหมวดนี้';empty.dataset.en='No events in this category';paintLanguage(empty)}
+  const panel=document.getElementById('vote-channel-panel');if(panel)panel.classList.toggle('hidden',v!=='vote_channels');const controls=document.getElementById('schedule-detail-tools');if(controls)controls.hidden=v==='vote_channels'||n===0;if(v==='vote_channels'){n=renderVotingChannels();language(currentLang)}const empty=document.getElementById('empty');empty.classList.toggle('hidden',n!==0);if(v==='voting'||v==='vote_channels'){empty.dataset.th='ยังไม่มีเวทีโหวตในตารางช่วงนี้';empty.dataset.en='No voting events in the current schedule';paintLanguage(empty)}else{empty.dataset.th='ไม่มีกิจกรรมในหมวดนี้';empty.dataset.en='No events in this category';paintLanguage(empty)}
 }
 function chooseScheduleFilter(key){
   const hash=key==='voting'?'#voting':key==='vote_channels'?'#vote-links':'#schedule';if(location.hash!==hash)history.replaceState(null,'',hash);
   filter(key);
   const schedule=document.getElementById('schedule');
   if(schedule)schedule.scrollIntoView({block:'start',behavior:'auto'});
+}
+Object.assign(ZH,{"Expand all":"全部展开","Collapse all":"全部收起","View schedule & details":"展开日程与详情","Eligibility confirmation":"资格确认","Results & awards":"结果与奖项"});
+function setupDisclosureControls(){
+  const toolbar=document.getElementById('filters');
+  if(!toolbar||document.getElementById('schedule-detail-tools'))return;
+  const order=['all','upcoming','confirmation','results','voting','vote_channels','PUINOON','BINT','PNB','past'];
+  for(const key of order){const b=toolbar.querySelector('[data-filter="'+key+'"]');if(b)toolbar.append(b)}
+  const controls=text('div','schedule-detail-tools','');controls.id='schedule-detail-tools';
+  for(const [open,th,en] of [[true,'ขยายทั้งหมด','Expand all'],[false,'พับทั้งหมด','Collapse all']]){
+    const button=text('button','','');button.type='button';button.append(tr('span','',th,en,true));
+    button.addEventListener('click',()=>{$$('.event-disclosure').forEach(d=>{if(d.closest('.event.hidden,.event-group.hidden,.vote-channel-panel.hidden'))return;d.open=open;if(open)openedDetails.add(d.dataset.detailKey);else openedDetails.delete(d.dataset.detailKey)})});
+    controls.append(button);
+  }
+  toolbar.after(controls);
 }
 function setupCategoryFilters(){
   const toolbar=document.getElementById('filters');
@@ -184,7 +198,7 @@ function groupSameDay(events){
     body.append(tr('h3','group-title',g.title,g.title));
     const table=text('table','group-timetable',''),head=document.createElement('thead'),hr=document.createElement('tr');
     hr.append(tr('th','','เวลา (ไทย)','Time (ICT)',true),tr('th','','กำหนดการและรายละเอียด','Schedule & details',true));head.append(hr);table.append(head);
-    const tbody=document.createElement('tbody');table.append(tbody);const summary=tr('p','group-summary',sorted.length+' กำหนดการ · กดเปิดดูวันเวลาและรายละเอียด',sorted.length+' scheduled items · expand to view times and details');summary.dataset.zh='共'+sorted.length+'项日程 · 展开查看时间与详情';body.append(summary);
+    const tbody=document.createElement('tbody');table.append(tbody);const earliest=startTime(sorted[0].e),known=earliest!=='99:99';const summary=tr('p','group-summary',sorted.length+' กำหนดการ'+(known?' · เริ่ม '+earliest+' น.':'')+' · กดเปิดดูรายละเอียด',sorted.length+' scheduled items'+(known?' · from '+earliest+' ICT':'')+' · expand for details');summary.dataset.zh='共'+sorted.length+'项日程'+(known?' · 泰国时间'+earliest+'起':'')+' · 展开查看详情';body.append(summary);
     const shared=new Map(),linkMap=new Map();
     for(const {a,e} of sorted){
       const row=text('tr','event-step','');for(const [k,v] of Object.entries(a.dataset))row.dataset[k]=v;
@@ -286,4 +300,4 @@ function setupStickyNavigation(){
     @media print{#pnb-sticky-nav,#filters{display:none!important}}
   `;document.head.append(style);
 }
-setupCategoryFilters();setupStickyNavigation();language(selectedLanguage());filter(location.hash==='#voting'?'voting':location.hash==='#vote-links'?'vote_channels':'all');showInitialPreview();if(location.hash==='#voting'||location.hash==='#vote-links')document.getElementById('schedule')?.scrollIntoView({block:'start'});sync();setInterval(sync,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setupCategoryFilters();setupDisclosureControls();setupStickyNavigation();language(selectedLanguage());filter(location.hash==='#voting'?'voting':location.hash==='#vote-links'?'vote_channels':'all');showInitialPreview();if(location.hash==='#voting'||location.hash==='#vote-links')document.getElementById('schedule')?.scrollIntoView({block:'start'});sync();setInterval(sync,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
