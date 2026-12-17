@@ -74,6 +74,10 @@ function fMerge(rows) {
 }
 function fDual(parent, th, en, cls='channel-meta', dual=true) {
   const e = tr('small', cls, th, en, dual);
+  if(cls.includes('channel-time')){
+    const z=String(en).split(' · ').map(s=>{if(Object.prototype.hasOwnProperty.call(ZH,s))return chinese(s);return s.replace(/^Source time /,'来源时间 ').replace(/^Source /,'来源 ').replace(/^fetched /,'读取时间 ').replace(/^Last fetched /,'上次读取 ').replace(/^Last checked /,'上次检查 ').replace(/^Saved /,'保存于 ').replace(/^capture time unknown$/,'截图时间不明')}).join(' · ');
+    e.dataset.zh=z;
+  }
   parent.append(e);
   return e;
 }
@@ -133,6 +137,7 @@ function setFollowerStatus(mode) {
   status.dataset.th = m[0]+summary[0];
   status.dataset.en = m[1]+summary[1];
   status.dataset.dual = '1';
+  status.dataset.zh=(mode==='cached'?'无法连接数据库 · 显示已保存的参考人数':'08:00 核实来源 · 12:00／16:00／22:00 更新（泰国时间）')+(confirmed===0?' · 暂无新核实人数':' · 已核实 '+confirmed+'/'+rows.length+' 个账号');
   if (typeof language === 'function') language(currentLang || 'mix');
 }
 async function syncFollowers() {
