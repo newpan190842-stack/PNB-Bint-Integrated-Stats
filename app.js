@@ -301,3 +301,27 @@ function setupStickyNavigation(){
   `;document.head.append(style);
 }
 setupCategoryFilters();setupDisclosureControls();setupStickyNavigation();language(selectedLanguage());filter(location.hash==='#voting'?'voting':location.hash==='#vote-links'?'vote_channels':'all');showInitialPreview();if(location.hash==='#voting'||location.hash==='#vote-links')document.getElementById('schedule')?.scrollIntoView({block:'start'});sync();setInterval(sync,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+
+/* PNB page opens: one non-blocking request per visible document, production only. */
+(function pnbPageOpen(){
+  if(location.origin!=='https://pnb-bint-integrated-stats.netlify.app')return;
+  const footer=document.querySelector('footer');if(!footer)return;
+  const label=tr('p','fine','จำนวนการเปิดเว็บสะสม: —','Total page opens: —');
+  label.id='pnb-page-open-count';label.dataset.zh='累计网页访问次数：—';label.setAttribute('aria-live','polite');footer.prepend(label);paintLanguage(label);
+  let attempted=false;
+  function show(th,en,zh){label.dataset.th=th;label.dataset.en=en;label.dataset.zh=zh;paintLanguage(label)}
+  async function record(){
+    if(attempted||document.hidden)return;attempted=true;
+    document.removeEventListener('visibilitychange',record);
+    try{
+      const r=await fetch(BASE+'/functions/v1/pnb-visit-counter',{method:'POST',body:'page-open',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(4500)});
+      if(!r.ok)throw Error('counter unavailable');
+      const v=await r.json();
+      if(!Number.isSafeInteger(v.total)||!Number.isSafeInteger(v.today)||v.today<0||v.total<v.today)throw Error('invalid count');
+      const a=v.total.toLocaleString('en-US'),b=v.today.toLocaleString('en-US');
+      show('จำนวนการเปิดเว็บสะสม '+a+' ครั้ง · วันนี้ '+b+' ครั้ง','Total page opens '+a+' · Today '+b+' (ICT)','累计网页访问 '+a+' 次 · 今日 '+b+' 次（泰国时间）');
+    }catch{show('สถิติการเปิดเว็บยังไม่พร้อม','Page-open count unavailable','访问统计暂不可用')}
+  }
+  function start(){document.addEventListener('visibilitychange',record);void record()}
+  if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
+})();
